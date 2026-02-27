@@ -1,0 +1,30 @@
+# docker-compose.yml
+version: '3.8'
+
+# Define a reusable 'base' service configuration
+x-app-base: &app-base
+  build: .
+  restart: always
+  env_file:
+    - .env
+
+services:
+  # Service 1: The Web UI container
+  ui:
+    <<: *app-base # Inherit all properties from app-base
+    container_name: ai_diagram_generator_ui
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_MODE=web
+    command: gunicorn -w 2 -k uvicorn.workers.UvicornWorker app.main:app --bind 0.0.0.0:8000
+
+  # Service 2: The API-only container
+  api:
+    <<: *app-base # Inherit all properties from app-base
+    container_name: ai_diagram_generator_api
+    ports:
+      - "8001:8000"
+    environment:
+      - APP_MODE=api
+    command: gunicorn -w 2 -k uvicorn.workers.UvicornWorker app.main:app --bind 0.0.0.0:8000

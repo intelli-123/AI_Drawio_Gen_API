@@ -1,0 +1,11 @@
+# requirements.txt
+
+fastapi
+uvicorn[standard]
+python-dotenv
+langchain
+langchain-google-genai
+langchainhub
+jinja2
+pydantic
+gunicorn

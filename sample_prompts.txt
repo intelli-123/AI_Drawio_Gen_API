@@ -1,0 +1,35 @@
+A GCP diagram with a load balancer and three compute engine instances.
+
+------------------------
+
+Generate an AWS network architecture diagram with the following details:
+
+ VPC:
+
+   Name: `dev-vpc`
+   CIDR: `172.0.0.0/20`
+
+ Subnets inside VPC:
+
+   Public Subnet: `dev-public` with CIDR `172.1.0.0/24`
+   Private Subnet: `dev-private` with CIDR `172.2.0.0/24`
+
+ Internet Gateway (IGW):
+
+   Attached to the VPC
+   Associated with the `dev-public` subnet
+
+ NAT Gateway:
+
+   Placed inside the `dev-public` subnet
+   Provides internet access to the `dev-private` subnet
+
+ Routing:
+
+   Public subnet routes traffic to the Internet Gateway
+   Private subnet routes internet-bound traffic through the NAT Gateway
+
+ EC2 Instance:
+
+   Connected to the `dev-private` subnet
+

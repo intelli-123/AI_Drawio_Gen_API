@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Diagram Generator</title>
+    <script src="https://viewer.diagrams.net/js/viewer-static.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 2em; background-color: #f4f4f9; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; background-color: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h2, h3 { color: #111; }
+        textarea, button { font-size: 1rem; padding: 12px 15px; border-radius: 6px; border: 1px solid #ccc; transition: all 0.2s ease-in-out; }
+        textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+        textarea:focus { border-color: #007bff; box-shadow: 0 0 0 2px rgba(0,123,255,.25); }
+        button { background-color: #007bff; color: white; cursor: pointer; border: none; margin-top: 10px; font-weight: 500; }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #a0a0a0; cursor: not-allowed; }
+        pre { background-color: #f8f9fa; border: 1px solid #e9ecef; padding: 15px; border-radius: 5px; white-space: pre-wrap; word-wrap: break-word; font-family: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        #diagram_container { width:100%; min-height:500px; border:1px solid #ccc; background-color: white; margin-top: 10px; border-radius: 5px; }
+        .loader { text-align: center; padding: 40px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>AI Diagram Generator</h2>
+        <textarea id="user_text" rows="4" placeholder="e.g., An AWS diagram with a VPC, an EC2 instance, and an S3 bucket."></textarea><br>
+        <button id="generate_btn" onclick="sendRequest()">Generate Diagram</button>
+        
+        <h3>Response:</h3>
+        <pre id="answer">Your generated diagram details will appear here...</pre>
+
+        <h3>Diagram Preview:</h3>
+        <div id="diagram_container"></div>
+
+        <button id="download_btn" style="display:none;" onclick="downloadXML()">Download .drawio File</button>
+    </div>
+
+    <script>
+        let currentXML = "";
+        const generateBtn = document.getElementById('generate_btn');
+        const downloadBtn = document.getElementById('download_btn');
+        const answerEl = document.getElementById('answer');
+        const container = document.getElementById('diagram_container');
+        const userText = document.getElementById('user_text');
+
+        async function sendRequest() {
+            const description = userText.value;
+            if (!description.trim()) {
+                alert("Please enter a description for the diagram.");
+                return;
+            }
+            
+            // UI loading state
+            generateBtn.disabled = true;
+            generateBtn.innerText = "Generating...";
+            answerEl.innerText = "Sending request to the agent...";
+            container.innerHTML = `<div class="loader">Loading diagram preview...</div>`;
+            downloadBtn.style.display = "none"; // Hide button on new request
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_text: description })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                answerEl.innerText = data.answer;
+                currentXML = data.diagram_xml;
+                
+                container.innerHTML = "";
+                
+                if (currentXML && currentXML.startsWith('<mxfile')) {
+                    const xmlDoc = mxUtils.parseXml(currentXML);
+                    const viewer = new GraphViewer(container, xmlDoc.documentElement);
+                    downloadBtn.style.display = "inline"; // Show button on success
+                } else {
+                    container.innerHTML = "Error: Invalid diagram XML received from server.";
+                }
+            } catch (error) {
+                console.error("Request failed:", error);
+                answerEl.innerText = `An error occurred: ${error.message}`;
+                container.innerHTML = "Failed to load diagram.";
+            } finally {
+                // Restore UI
+                generateBtn.disabled = false;
+                generateBtn.innerText = "Generate Diagram";
+            }
+        }
+
+        // ADD THIS DOWNLOAD FUNCTION
+        function downloadXML() {
+            if (!currentXML) return;
+            // Create a blob from the XML string
+            const blob = new Blob([currentXML], { type: "application/vnd.jgraph.mxfile" });
+            
+            // Create a temporary link element
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            
+            // Set the filename for the download
+            link.download = "diagram.drawio";
+            
+            // Programmatically click the link to trigger the download
+            document.body.appendChild(link);
+            link.click();
+            
+            // Clean up by removing the link
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
